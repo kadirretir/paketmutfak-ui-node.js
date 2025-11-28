@@ -1,0 +1,187 @@
+import { fetchAll } from "../helpers/read-data.js";
+import sqlite3 from "sqlite3";
+
+/**
+ * Belirli status'a sahip tüm siparişleri ve itemlerini döner
+ * @param {string} status - 'PREPARING', 'ON_THE_SHELF', 'ON_THE_WAY', vs.
+ */
+export const fetchOrdersByStatus = async (status) => {
+  const db = new sqlite3.Database("orders.db");
+  const sql = `
+    SELECT o.id, o.brand, o.payment, o.address, o.delivery_time,
+           i.name as item_name
+    FROM orders o
+    LEFT JOIN order_items i ON o.id = i.order_id
+    WHERE o.status = ?
+  `;
+
+  try {
+    const rows = await fetchAll(db, sql, [status]);
+    const ordersMap = new Map();
+
+    rows.forEach((row) => {
+      if (!ordersMap.has(row.id)) {
+        ordersMap.set(row.id, {
+          id: row.id,
+          brand: row.brand,
+          payment: row.payment,
+          address: row.address,
+          delivery_time: row.delivery_time,
+          items: [],
+        });
+      }
+      if (row.item_name) {
+        ordersMap.get(row.id).items.push({ name: row.item_name });
+      }
+    });
+
+    return Array.from(ordersMap.values());
+  } finally {
+    db.close();
+  }
+};
+
+export const fetchBasketsWithOrders = async () => {
+  const db = new sqlite3.Database("orders.db");
+
+  try {
+    // 1️⃣ Tüm basketleri çek
+    const baskets = await fetchAll(db, `SELECT * FROM baskets`);
+
+    const result = [];
+
+    for (const basket of baskets) {
+      // 2️⃣ Her basket için basket_orders tablosundan order id’lerini al
+      const basketOrders = await fetchAll(
+        db,
+        `SELECT order_id FROM baskets_orders WHERE basket_id = ?`,
+        [basket.id]
+      );
+
+      const orders = [];
+
+      for (const bo of basketOrders) {
+        // 3️⃣ Her order için order ve order_items bilgilerini al
+        const rows = await fetchAll(
+          db,
+          `
+          SELECT o.id as order_id, o.brand, o.payment, o.address, o.delivery_time, o.status,
+                 i.name as item_name
+          FROM orders o
+          LEFT JOIN order_items i ON o.id = i.order_id
+          WHERE o.id = ?
+        `,
+          [bo.order_id]
+        );
+
+        if (rows.length === 0) continue;
+
+        const orderMap = {
+          id: rows[0].order_id,
+          brand: rows[0].brand,
+          payment: rows[0].payment,
+          address: rows[0].address,
+          delivery_time: rows[0].delivery_time,
+          status: rows[0].status,
+          items: [],
+        };
+
+        rows.forEach((row) => {
+          if (row.item_name) {
+            orderMap.items.push({ name: row.item_name });
+          }
+        });
+
+        orders.push(orderMap);
+      }
+
+      // 4️⃣ Kurye bilgisi için (courier_id)
+      const courier = await fetchAll(
+        db,
+        `SELECT name FROM couriers WHERE id = ?`,
+        [basket.courier_id]
+      );
+
+      result.push({
+        id: basket.id,
+        status: basket.status,
+        on_the_way_start: basket.on_the_way_start,
+        courier: courier[0]?.name || "Bilinmiyor",
+        orders,
+      });
+    }
+
+    return result;
+  } finally {
+    db.close();
+  }
+};
+
+/**
+ * Orders, order_items, baskets ve couriers tablosunu kullanarak arama yapar.
+ * @param {string} searchQuery - Arama sorgusu
+ * @returns {Promise<Array>} - Eşleşen order objeleri
+ */
+export const searchOrders = async (searchQuery) => {
+  const db = new sqlite3.Database("orders.db");
+
+  try {
+    const sql = `
+      SELECT 
+        o.id AS order_id, 
+        o.brand, 
+        o.payment, 
+        o.address, 
+        o.delivery_time, 
+        o.status,
+        i.name AS item_name,
+        b.id AS basket_id,
+        c.name AS courier_name
+      FROM orders o
+      LEFT JOIN order_items i ON o.id = i.order_id
+      LEFT JOIN baskets_orders bo ON o.id = bo.order_id
+      LEFT JOIN baskets b ON bo.basket_id = b.id
+      LEFT JOIN couriers c ON b.courier_id = c.id
+      WHERE o.brand LIKE ?
+         OR o.payment LIKE ?
+         OR o.address LIKE ?
+         OR i.name LIKE ?
+         OR c.name LIKE ?
+    `;
+
+    const likeQuery = `%${searchQuery}%`;
+    const rows = await fetchAll(db, sql, [
+      likeQuery,
+      likeQuery,
+      likeQuery,
+      likeQuery,
+      likeQuery,
+    ]);
+
+    const ordersMap = new Map();
+
+    rows.forEach((row) => {
+      if (!ordersMap.has(row.order_id)) {
+        ordersMap.set(row.order_id, {
+          id: row.order_id,
+          brand: row.brand,
+          payment: row.payment,
+          address: row.address,
+          delivery_time: row.delivery_time,
+          status: row.status,
+          basket: row.basket_id
+            ? { id: row.basket_id, courier_name: row.courier_name }
+            : null,
+          items: [],
+        });
+      }
+      if (row.item_name) {
+        ordersMap.get(row.order_id).items.push({ name: row.item_name });
+      }
+    });
+
+    return Array.from(ordersMap.values());
+  } finally {
+    db.close();
+  }
+};

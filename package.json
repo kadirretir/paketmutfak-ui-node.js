@@ -1,0 +1,22 @@
+{
+  "name": "paketmutfak-ui-node",
+  "version": "1.0.0",
+  "description": "paketmutfak-ui-node-js",
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "dev": "nodemon index.js",
+    "test": "npm run test"
+  },
+  "dependencies": {
+    "@tailwindcss/cli": "^4.1.17",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "nodemon": "^3.1.11",
+    "npm-check-updates": "^19.1.2",
+    "sqlite3": "^5.1.7",
+    "tailwindcss": "^4.1.17"
+  }
+}

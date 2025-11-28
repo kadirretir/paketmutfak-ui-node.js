@@ -1,0 +1,65 @@
+<div
+    class="w-full md:w-1/3 p-6 bg-white border border-gray-200 rounded-lg shadow-sm hover:bg-gray-100 dark:bg-gray-800 dark:border-gray-700 dark:hover:bg-gray-700">
+
+    <!-- HEADER -->
+    <div class="w-full pb-4 flex items-center justify-between border-b border-gray-200">
+        <h5 class="text-2xl font-medium tracking-tight text-gray-900 dark:text-white">
+            <span class="inline-block font-bold text-center me-3 w-8 h-8 text-cyan-700 rounded-full bg-gray-200">
+                <%= preparingOrders.length %>
+            </span>
+            Hazırlanıyor
+        </h5>
+
+        <!-- SortByButton yerine placeholder -->
+        <%- include('button/sort-by-date') %>
+    </div>
+
+    <!-- RAFTA BODY -->
+    <div>
+        <% preparingOrders.forEach(order=> { %>
+            <div class="w-full border border-dashed border-gray-300 rounded-lg p-4 mt-4">
+
+                <div class="flex">
+                    <div class="w-1/2">
+                        <b>
+                            <%= order.id %>
+                        </b> <!-- singleOrder.id placeholder -->
+                    </div>
+                    <div class="w-1/2 text-gray-700 text-end">
+                        <b>
+                            <span class="text-gray-500">Süre:</span> 30 dk
+                        </b>
+                        <br />
+                        <b>
+                            <span class="text-gray-500">Sipariş Saati:</span> 12:00
+                        </b>
+                    </div>
+                </div>
+
+                <div class="flex flex-col mt-2">
+                    <b class="text-cyan-900">
+                        <%= order.brand %>
+                    </b> <!-- singleOrder.brand -->
+                    <b class="text-cyan-900 my-3">
+                        <%= order.payment %>
+                    </b> <!-- singleOrder.payment placeholder -->
+
+
+                    <% order.items.forEach(item=> { %>
+                        <div class="gap-4 flex justify-start">
+                            <span class="text-gray-600">
+                                <%= item.name %>
+                            </span>
+                        </div>
+                        <% }) %>
+
+                            <b class="text-stone-400">
+                                <%= order.address %>
+                            </b> <!-- singleOrder.address placeholder -->
+                </div>
+
+            </div>
+            <% }) %>
+
+    </div>
+</div>
