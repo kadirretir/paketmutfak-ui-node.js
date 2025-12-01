@@ -5,6 +5,7 @@ import {
   fetchOrdersByStatus,
   fetchBasketsWithOrders,
   searchOrders,
+  fetchOrderById,
 } from "./model/sql/read.js";
 
 const app = express();
@@ -78,6 +79,15 @@ app.post("/search", async (req, res) => {
     console.error(err);
     res.status(500).json({ error: "Sunucu hatası" });
   }
+});
+
+app.get("/order/:id", async (req, res) => {
+  const orderId = req.params.id;
+  const order = await fetchOrderById(orderId);
+  if (!order) {
+    return res.status(404).send("Order not found");
+  }
+  res.render("order-details", { order: order });
 });
 
 app.listen(port, () => {

@@ -62,14 +62,33 @@
                                 document.querySelectorAll('.timer').forEach(el => {
                                     let current = el.dataset.initial; // başlangıç zamanı
                                     el.textContent = current;
-                                    console.log(current)
                                     setInterval(() => {
                                         current = incrementTime(current);
 
                                         el.textContent = current;
                                     }, 1000);
                                 });
+
+                                document.querySelectorAll('.sort-by-date').forEach(btn => {
+                                    btn.dataset.asc = "true"; // başlangıç olarak küçükten büyüğe
+                                    btn.addEventListener('click', () => {
+                                        const container = btn.closest('.orders-column').querySelector('.orders-container');
+                                        const orders = Array.from(container.querySelectorAll('.order-card'));
+                                        const items = Array.from(container.querySelectorAll('.basket-card'));
+                                        const asc = btn.dataset.asc === "true";
+                                        orders.sort((a, b) => {
+                                            return asc
+                                                ? new Date(a.dataset.date) - new Date(b.dataset.date)
+                                                : new Date(b.dataset.date) - new Date(a.dataset.date);
+                                        });
+
+                                        orders.forEach(order => container.appendChild(order));
+
+                                        btn.dataset.asc = (!asc).toString(); // toggle
+                                    });
+                                });
                             </script>
+
             </div>
         </section>
     </div>

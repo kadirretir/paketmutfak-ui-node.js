@@ -187,3 +187,89 @@ export const searchOrders = async (searchQuery) => {
     db.close();
   }
 };
+
+/**
+ * Tek bir siparişi tüm itemleriyle döner
+ * @param {number} orderId
+ * @returns {Promise<Object | null>}
+ */
+export const fetchOrderById = async (orderId) => {
+  const db = new sqlite3.Database("orders.db");
+
+  try {
+    // 1) Order temel bilgileri (tek satır)
+    const orderRows = await fetchAll(
+      db,
+      `
+  SELECT
+    o.id,
+    o.brand,
+    o.payment,
+    o.address,
+    o.delivery_time,
+    o.status
+  FROM orders o
+  WHERE o.id = ?
+  LIMIT 1
+  `,
+      [orderId]
+    );
+    if (!orderRows || orderRows.length === 0) return null;
+    const row = orderRows[0];
+
+    const order = {
+      id: row.id,
+      brand: row.brand || null,
+      payment: row.payment || null,
+      address: row.address || null,
+      delivery_time: row.delivery_time || null,
+      on_the_way_start: row.on_the_way_start || null,
+      shelf_start: row.shelf_start || null,
+      status: row.status || null,
+      items: [],
+      basket: null,
+    };
+
+    // 2) Items
+    const itemRows = await fetchAll(
+      db,
+      `
+      SELECT name
+      FROM order_items
+      WHERE order_id = ?
+      `,
+      [orderId]
+    );
+
+    if (itemRows && itemRows.length > 0) {
+      order.items = itemRows.map((r) => ({
+        name: r.name,
+      }));
+    }
+
+    // 3) Basket + courier
+    const basketRows = await fetchAll(
+      db,
+      `
+      SELECT b.id AS basket_id, c.name AS courier_name
+      FROM baskets_orders bo
+      JOIN baskets b ON bo.basket_id = b.id
+      LEFT JOIN couriers c ON b.courier_id = c.id
+      WHERE bo.order_id = ?
+      LIMIT 1
+      `,
+      [orderId]
+    );
+
+    if (basketRows && basketRows.length > 0) {
+      order.basket = {
+        id: basketRows[0].basket_id,
+        courier_name: basketRows[0].courier_name || null,
+      };
+    }
+
+    return order;
+  } finally {
+    db.close();
+  }
+};

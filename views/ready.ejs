@@ -1,5 +1,5 @@
 <div
-    class="w-full md:w-1/3 p-6 bg-white border border-gray-200 rounded-lg shadow-sm hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-700">
+    class="orders-column w-full md:w-1/3 p-6 bg-white border border-gray-200 rounded-lg shadow-sm hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-700">
 
     <!-- Header -->
     <div class="w-full pb-4 flex items-center justify-between border-b border-gray-200">
@@ -13,10 +13,10 @@
         <!-- Sepet Durumu -->
         <div class="relative hidden w-50 max-w-xs mx-auto">
             <span
-                class="absolute z-[1] text-sm pointer-events-none left-3 top-1/2 -translate-y-1/2 text-gray-500 text-bold font-semibold select-none">
+                class="absolute z-[1] text-sm pointer-events-none left-3 top-1/2 -translate-y-1/2 text-gray-500 font-semibold select-none">
                 <span
                     class="inline-block font-bold text-center w-8 h-8 text-base/8 text-cyan-700 rounded-full bg-gray-200">
-                    0 <!-- inBasket.length placeholder -->
+                    0
                 </span>
                 Sepette (Kurye Seçin)
             </span>
@@ -30,20 +30,22 @@
             </select>
         </div>
 
+        <!-- Sort Button -->
         <%- include('button/sort-by-date') %>
     </div>
 
-    <!-- Rafta Body -->
-    <div>
+    <!-- Orders Container -->
+    <div class="orders-container">
         <% onTheShelfOrders.forEach(order=> { %>
-            <div
-                class="border-gray-300 border cursor-pointer w-full transition animate-dash border-dashed rounded-lg p-4 mt-4">
+            <a href="/order/<%= order.id %>"
+                class="order-card border-gray-300 border cursor-pointer w-full transition animate-dash border-dashed rounded-lg p-4 mt-4"
+                data-date="<%= order.shelf_start %>">
 
                 <div class="flex">
                     <div class="w-1/2">
                         <b>
                             <%= order.id %>
-                        </b> <!-- singleOrder.id -->
+                        </b>
                     </div>
                     <div class="w-1/2 text-gray-700 text-end">
                         <b>
@@ -64,11 +66,10 @@
                 <div class="flex flex-col mt-2">
                     <b class="text-cyan-900 text-lg">
                         <%= order.brand %>
-                    </b> <!-- singleOrder.brand -->
+                    </b>
                     <b>
                         <%= order.payment %>
-                    </b> <!-- singleOrder.payment -->
-
+                    </b>
                     <% order.items.forEach(item=> { %>
                         <div class="gap-4 flex justify-start">
                             <span class="text-gray-600">
@@ -76,15 +77,13 @@
                             </span>
                         </div>
                         <% }) %>
-
                             <b class="text-stone-400">
-                                <%= order.address %> <!-- singleOrder.address -->
+                                <%= order.address %>
                             </b>
                 </div>
 
-            </div>
+            </a>
             <% }) %>
     </div>
-
 
 </div>
