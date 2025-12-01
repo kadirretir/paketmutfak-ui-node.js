@@ -25,15 +25,25 @@
                             <%= order.id %>
                         </b> <!-- singleOrder.id placeholder -->
                     </div>
+
+
                     <div class="w-1/2 text-gray-700 text-end">
                         <b>
-                            <span class="text-gray-500">Süre:</span> 30 dk
+                            <span class="text-gray-500">Süre:</span>
+                            <span class="text-gray-700 timer"
+                                data-initial="<%= startTimerSinceDelivery(order.delivery_time) || '00:00:00' %>">
+                                <%= startTimerSinceDelivery(order.delivery_time) || '00:00:00' %>
+                            </span>
                         </b>
-                        <br />
+                        <br>
                         <b>
-                            <span class="text-gray-500">Sipariş Saati:</span> 12:00
+                            <span class="text-gray-500">Sipariş Saati:</span>
+                            <%= formatTime(order.delivery_time) %>
                         </b>
                     </div>
+
+
+
                 </div>
 
                 <div class="flex flex-col mt-2">

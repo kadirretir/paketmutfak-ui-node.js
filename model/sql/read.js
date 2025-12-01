@@ -8,7 +8,7 @@ import sqlite3 from "sqlite3";
 export const fetchOrdersByStatus = async (status) => {
   const db = new sqlite3.Database("orders.db");
   const sql = `
-    SELECT o.id, o.brand, o.payment, o.address, o.delivery_time,
+    SELECT o.id, o.brand, o.payment, o.address, o.delivery_time, o.shelf_start,
            i.name as item_name
     FROM orders o
     LEFT JOIN order_items i ON o.id = i.order_id
@@ -27,6 +27,7 @@ export const fetchOrdersByStatus = async (status) => {
           payment: row.payment,
           address: row.address,
           delivery_time: row.delivery_time,
+          shelf_start: row.shelf_start,
           items: [],
         });
       }
@@ -82,6 +83,7 @@ export const fetchBasketsWithOrders = async () => {
           payment: rows[0].payment,
           address: rows[0].address,
           delivery_time: rows[0].delivery_time,
+          on_the_way_start: rows[0].on_the_way_start,
           status: rows[0].status,
           items: [],
         };

@@ -30,9 +30,12 @@
                 </h2>
 
                 <div class="relative">
-                    <b>Çıkış: <%= new Date(basket.on_the_way_start).toLocaleTimeString("tr-TR", { hour: "2-digit" ,
-                            minute: "2-digit" }) %></b><br />
-                    <b>⏱ <%= basket.elapsedTime %> dk geçti</b>
+                    <b>Çıkış: <%= formatTime(basket.on_the_way_start) %> </b> <br />
+                    <b class="timer" ⏱
+                        data-initial="<%= startTimerSinceDelivery(basket.on_the_way_start) || '00:00:00' %>">
+                        Süre:
+                        <%= startTimerSinceDelivery(basket.on_the_way_start) || '00:00:00' %>
+                    </b>
                 </div>
             </div>
 
@@ -85,4 +88,4 @@
     </div> -->
 
 </div>
-<script src="./basket-toggle.js"></script>
+<script src="./js/basket-toggle.js"></script>

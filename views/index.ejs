@@ -48,7 +48,28 @@
                         <!-- YOLDA -->
                         <%- include('on-the-way') %>
 
+                            <script>
+                                function incrementTime(str) {
+                                    if (!str) str = "00:00:00"; // boş veya undefined gelirse sıfırla
+                                    let [h, m, s] = str.split(':').map(Number);
+                                    s++;
+                                    if (s >= 60) { s = 0; m++; }
+                                    if (m >= 60) { m = 0; h++; }
+                                    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                                }
 
+                                // Tüm timer elementlerini al ve interval başlat
+                                document.querySelectorAll('.timer').forEach(el => {
+                                    let current = el.dataset.initial; // başlangıç zamanı
+                                    el.textContent = current;
+                                    console.log(current)
+                                    setInterval(() => {
+                                        current = incrementTime(current);
+
+                                        el.textContent = current;
+                                    }, 1000);
+                                });
+                            </script>
             </div>
         </section>
     </div>

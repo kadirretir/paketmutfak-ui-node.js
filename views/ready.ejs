@@ -46,12 +46,18 @@
                         </b> <!-- singleOrder.id -->
                     </div>
                     <div class="w-1/2 text-gray-700 text-end">
-                        <b>Hazırlanma: <%= new Date(order.delivery_time).toLocaleTimeString("tr-TR", { hour: '2-digit' ,
-                                minute: '2-digit' }) %></b><br />
-                        <% if(order.shelf_start) { %>
-                            <b>Rafta: <%= new Date(order.shelf_start).toLocaleTimeString("tr-TR", { hour: '2-digit' ,
-                                    minute: '2-digit' }) %></b>
-                            <% } %>
+                        <b>
+                            <span class="text-gray-500">Süre:</span>
+                            <span class="text-gray-700 timer"
+                                data-initial="<%= startTimerSinceDelivery(order.shelf_start) || '00:00:00' %>">
+                                <%= startTimerSinceDelivery(order.shelf_start) || '00:00:00' %>
+                            </span>
+                        </b>
+                        <br>
+                        <b>
+                            <span class="text-gray-500">Sipariş Saati:</span>
+                            <%= formatTime(order.shelf_start) %>
+                        </b>
                     </div>
                 </div>
 

@@ -6,6 +6,7 @@ import {
   fetchBasketsWithOrders,
   searchOrders,
 } from "./model/sql/read.js";
+
 const app = express();
 const port = 3000;
 const __filename = fileURLToPath(import.meta.url);
@@ -16,12 +17,12 @@ app.use(express.urlencoded({ extended: true }));
 
 // Statik klasör
 app.use(express.static(path.join(__dirname, "public")));
-
 app.get("/", async (req, res) => {
   const preparingOrders = await fetchOrdersByStatus("PREPARING");
   const onTheShelfOrders = await fetchOrdersByStatus("ON_THE_SHELF");
   const onTheWayOrders = await fetchOrdersByStatus("ON_THE_WAY");
   const basketsWithOrders = await fetchBasketsWithOrders();
+
   res.render("index", {
     preparingOrders: preparingOrders,
     onTheShelfOrders: onTheShelfOrders,
@@ -29,15 +30,50 @@ app.get("/", async (req, res) => {
     basketsWithOrders: basketsWithOrders,
   });
 });
+app.get("/search", (req, res) => {
+  res.render("search-results", { orders: [] });
+});
+
+app.locals.formatTime = function (iso) {
+  if (!iso) return "--:--";
+  const date = new Date(iso);
+  return date.toLocaleTimeString("tr-TR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+app.locals.startTimerSinceDelivery = function (deliveryTime) {
+  if (!deliveryTime) return "--:--";
+
+  const start = new Date(deliveryTime).getTime();
+
+  function getElapsed() {
+    const now = Date.now();
+    let diff = now - start;
+    if (diff < 0) diff = 0;
+
+    const totalSeconds = Math.floor(diff / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
+      2,
+      "0"
+    )}:${String(seconds).padStart(2, "0")}`;
+  }
+
+  return getElapsed();
+};
 
 app.post("/search", async (req, res) => {
   const query = req.body.search?.trim();
-  if (!query)
-    return res.status(400).json({ error: "Arama sorgusu boş olamaz." });
+  if (!query) return res.redirect("/search");
 
   try {
     const orders = await searchOrders(query);
-    res.json({ orders });
+    res.render("search-results", { orders }); // searchResults.ejs
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Sunucu hatası" });
