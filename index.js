@@ -1,14 +1,7 @@
 import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
-import {
-  fetchOrdersByStatus,
-  fetchBasketsWithOrders,
-  fetchAvailableCouriers,
-  searchOrders,
-  fetchOrderById,
-  assignOrdersToCourier,
-} from "./model/sql/read.js";
+import handleMainPage from "./routes/main.js";
 
 const app = express();
 const port = 3000;
@@ -20,24 +13,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Statik klasör
 app.use(express.static(path.join(__dirname, "public")));
-app.get("/", async (req, res) => {
-  const preparingOrders = await fetchOrdersByStatus("PREPARING");
-  const onTheShelfOrders = await fetchOrdersByStatus("ON_THE_SHELF");
-  const onTheWayOrders = await fetchOrdersByStatus("ON_THE_WAY");
-  const basketsWithOrders = await fetchBasketsWithOrders();
-  const availableCouriers = await fetchAvailableCouriers();
-
-  res.render("index", {
-    preparingOrders: preparingOrders,
-    onTheShelfOrders: onTheShelfOrders,
-    onTheWayOrders: onTheWayOrders,
-    basketsWithOrders: basketsWithOrders,
-    availableCouriers: availableCouriers,
-  });
-});
-app.get("/search", (req, res) => {
-  res.render("search-results", { orders: [] });
-});
+app.use("/", handleMainPage);
 
 app.locals.formatTime = function (iso) {
   if (!iso) return "--:--";
@@ -72,39 +48,6 @@ app.locals.startTimerSinceDelivery = function (deliveryTime) {
   return getElapsed();
 };
 
-app.post("/search", async (req, res) => {
-  const query = req.body.search?.trim();
-  if (!query) return res.redirect("/search");
-
-  try {
-    const orders = await searchOrders(query);
-    res.render("search-results", { orders }); // searchResults.ejs
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Sunucu hatası" });
-  }
-});
-
-app.get("/order/:id", async (req, res) => {
-  const orderId = req.params.id;
-  const order = await fetchOrderById(orderId);
-  if (!order) {
-    return res.status(404).send("Order not found");
-  }
-  res.render("order-details", { order: order });
-});
-
-app.post("/add-to-basket", async (req, res) => {
-  const { courierId, orderIds } = req.body;
-  const result = await assignOrdersToCourier(orderIds, courierId);
-  console.log(result);
-  res.status(200).json(result);
-
-  // Burada veritabanı işlemi yaparak siparişlere kuryeyi atayın
-  // await assignCourierToOrders(courierId, orderIds);
-
-  // res.redirect("/orders"); // GET /orders çalışır ve sayfa güncel olur
-});
 app.listen(port, () => {
   console.log(`Listening on port ${port}, http://localhost:${port}`);
 });

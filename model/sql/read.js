@@ -129,28 +129,27 @@ export const searchOrders = async (searchQuery) => {
 
   try {
     const sql = `
-      SELECT 
-        o.id AS order_id, 
-        o.brand, 
-        o.payment, 
-        o.address, 
-        o.delivery_time, 
-        o.status,
-        i.name AS item_name,
-        b.id AS basket_id,
-        c.name AS courier_name
-      FROM orders o
-      LEFT JOIN order_items i ON o.id = i.order_id
-      LEFT JOIN baskets_orders bo ON o.id = bo.order_id
-      LEFT JOIN baskets b ON bo.basket_id = b.id
-      LEFT JOIN couriers c ON b.courier_id = c.id
-      WHERE o.brand LIKE ?
-         OR o.payment LIKE ?
-         OR o.address LIKE ?
-         OR i.name LIKE ?
-         OR c.name LIKE ?
-    `;
-
+  SELECT 
+    o.id AS order_id, 
+    o.brand, 
+    o.payment, 
+    o.address, 
+    o.delivery_time, 
+    o.status,
+    i.name AS item_name,
+    b.id AS basket_id,
+    c.name AS courier_name
+  FROM orders o
+  LEFT JOIN order_items i ON o.id = i.order_id
+  LEFT JOIN baskets_orders bo ON o.id = bo.order_id
+  LEFT JOIN baskets b ON bo.basket_id = b.id
+  LEFT JOIN couriers c ON b.courier_id = c.id
+  WHERE LOWER(o.brand) LIKE LOWER(?)
+     OR LOWER(o.payment) LIKE LOWER(?)
+     OR LOWER(o.address) LIKE LOWER(?)
+     OR LOWER(i.name) LIKE LOWER(?)
+     OR LOWER(c.name) LIKE LOWER(?)
+`;
     const likeQuery = `%${searchQuery}%`;
     const rows = await fetchAll(db, sql, [
       likeQuery,

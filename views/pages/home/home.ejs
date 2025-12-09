@@ -1,0 +1,69 @@
+<%- include('../../partials/header.ejs') %>
+
+    <!-- Paket Mutfak Dashboard Anasayfa -->
+    <div class="min-h-screen bg-gray-100 p-6">
+        <div class="max-w-7xl mx-auto">
+
+            <!-- Başlık -->
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-800">PaketMutfak Dashboard</h1>
+                <p class="text-gray-600">Genel bakış ve hızlı erişim ekranı</p>
+            </div>
+
+            <!-- Hızlı İstatistikler -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+
+                <div class="bg-white shadow rounded-xl p-6">
+                    <h2 class="text-xl font-semibold text-gray-700">Aktif Sipariş</h2>
+                    <p class="text-4xl font-bold text-blue-600 mt-2">
+                        <%= (preparingOrders?.length || 0) + (onTheShelfOrders?.length || 0) + (onTheWayOrders?.length
+                            || 0) %>
+                    </p>
+                </div>
+
+                <div class="bg-white shadow rounded-xl p-6">
+                    <h2 class="text-xl font-semibold text-gray-700">Bekleyen Kurye</h2>
+                    <p class="text-4xl font-bold text-green-600 mt-2">
+                        <%= availableCouriers.length %>
+                    </p>
+                </div>
+
+                <div class="bg-white shadow rounded-xl p-6">
+                    <h2 class="text-xl font-semibold text-gray-700">Bugünkü Teslimatlar</h2>
+                    <p class="text-4xl font-bold text-purple-600 mt-2">
+                        <%= completedOrders.length %>
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- Navigasyon Kutuları -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <a href="/kurye-sefi-ekrani" class="bg-white shadow rounded-xl p-6 block hover:bg-gray-50 transition">
+                    <h3 class="text-2xl font-bold text-gray-800">Kurye Şefi Ekranı</h3>
+                    <p class="text-gray-600 mt-2">Kuryeleri ve sipariş dağıtımlarını yönetin</p>
+                </a>
+
+                <a href="/kurye-sefi-ekrani" class="bg-white shadow rounded-xl p-6 block hover:bg-gray-50 transition">
+                    <h3 class="text-2xl font-bold text-gray-800">Sipariş Yönetimi</h3>
+                    <p class="text-gray-600 mt-2">Aktif, bekleyen ve tamamlanan siparişleri görüntüleyin</p>
+                </a>
+
+                <a href="/kurye-sefi-ekrani" class="bg-white shadow rounded-xl p-6 block hover:bg-gray-50 transition">
+                    <h3 class="text-2xl font-bold text-gray-800">Kurye Listesi</h3>
+                    <p class="text-gray-600 mt-2">Tüm kuryelerin durumlarını takip edin</p>
+                </a>
+
+                <a href="/kurye-sefi-ekrani" class="bg-white shadow rounded-xl p-6 block hover:bg-gray-50 transition">
+                    <h3 class="text-2xl font-bold text-gray-800">İstatistik & Raporlar</h3>
+                    <p class="text-gray-600 mt-2">Haftalık ve aylık performans raporları</p>
+                </a>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    <%- include('../../partials/footer.ejs') %>

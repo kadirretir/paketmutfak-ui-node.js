@@ -1,0 +1,95 @@
+<%- include('../../partials/header.ejs') %>
+  <div class="w-full">
+    <div class="flex overflow-hidden w-full px-10 p-1 h-30">
+      <div class="flex w-1/1 flex-row justify-between items-center mt-4 gap-4 mb-1">
+        <!-- Heading -->
+        <h1 class="font-bold text-2xl text-gray-700">
+          Sipariş Yönetimi Ekranı
+          <span class="inline-block text-center ml-3 w-8 h-8 text-cyan-700 rounded-full bg-gray-200">
+            <%= (preparingOrders?.length || 0) + (onTheShelfOrders?.length || 0) + (onTheWayOrders?.length || 0) %>
+          </span>
+        </h1>
+
+        <!-- Arama Çubuğu -->
+        <form action="/search" method="GET" class="w-full max-w-md">
+          <input type="text" name="q"
+            class="w-full max-w-sm rounded-xl border border-gray-300 px-4 py-2 text-gray-700 focus:border-gray-500 focus:ring-2 focus:ring-cyan-200 outline-none transition"
+            placeholder="Sipariş No, Kurye Adı veya Müşteri Adı..." />
+
+        </form>
+      </div>
+    </div>
+
+    <!-- Orders component yerine placeholder div -->
+    <section class="w-full bg-[#f8fbfb] h-screen border-t border-gray-200">
+      <div class="flex flex-col md:flex-row md:gap-6 items-start w-full mt-4 mb-1 px-10">
+        <!-- HAZIRLANIYOR -->
+        <%- include('../../pages/orders/kanbans/preparing') %>
+          <!-- RAFTA-->
+          <%- include('../../pages/orders/kanbans/ready') %>
+            <!-- YOLDA -->
+            <%- include('../../pages/orders/kanbans/on-the-way') %>
+              <script src="./js/add-to-basket.js"></script>
+              <script>
+                function incrementTime(str) {
+                  if (!str) str = "00:00:00"; // boş veya undefined gelirse sıfırla
+                  let [h, m, s] = str.split(":").map(Number);
+                  s++;
+                  if (s >= 60) {
+                    s = 0;
+                    m++;
+                  }
+                  if (m >= 60) {
+                    m = 0;
+                    h++;
+                  }
+                  return `${String(h).padStart(2, "0")}:${String(m).padStart(
+                    2,
+                    "0"
+                  )}:${String(s).padStart(2, "0")}`;
+                }
+
+                // Tüm timer elementlerini al ve interval başlat
+                document.querySelectorAll(".timer").forEach((el) => {
+                  let current = el.dataset.initial; // başlangıç zamanı
+                  el.textContent = current;
+                  setInterval(() => {
+                    current = incrementTime(current);
+
+                    el.textContent = current;
+                  }, 1000);
+                });
+
+                document.querySelectorAll(".sort-by-date").forEach((btn) => {
+                  btn.dataset.asc = "true"; // başlangıç olarak küçükten büyüğe
+                  btn.addEventListener("click", () => {
+                    const container = btn
+                      .closest(".orders-column")
+                      .querySelector(".orders-container");
+                    const orders = Array.from(
+                      container.querySelectorAll(".order-card")
+                    );
+                    const items = Array.from(
+                      container.querySelectorAll(".basket-card")
+                    );
+                    const asc = btn.dataset.asc === "true";
+                    orders.sort((a, b) => {
+                      return asc
+                        ? new Date(a.dataset.date) - new Date(b.dataset.date)
+                        : new Date(b.dataset.date) - new Date(a.dataset.date);
+                    });
+
+                    orders.forEach((order) => container.appendChild(order));
+
+                    btn.dataset.asc = (!asc).toString(); // toggle
+                  });
+                });
+              </script>
+      </div>
+    </section>
+  </div>
+
+  <%- include('../../partials/footer.ejs') %>
+
+
+    </html>
