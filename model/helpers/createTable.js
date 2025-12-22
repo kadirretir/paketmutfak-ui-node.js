@@ -70,3 +70,45 @@ export const main = async () => {
     db.close();
   }
 };
+
+export const createDispatchBatchTables = async () => {
+  const db = new sqlite3.Database("orders.db");
+
+  try {
+    // Dispatch batches (tek bir aktif DRAFT batch mantığı için status tutulur)
+    await execute(
+      db,
+      `
+      CREATE TABLE IF NOT EXISTS dispatch_batches (
+        id INTEGER PRIMARY KEY,
+        courier_id INTEGER,
+        status TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        FOREIGN KEY (courier_id) REFERENCES couriers(id)
+      );
+      `
+    );
+
+    // Dispatch batch ↔ orders ilişkisi
+    // ⚠️ EN KRİTİK KISIM BURASI
+    // Aynı order aynı batch'e ikinci kez EKLENEMEZ
+    await execute(
+      db,
+      `
+      CREATE TABLE IF NOT EXISTS dispatch_batch_orders (
+        batch_id INTEGER NOT NULL,
+        order_id INTEGER NOT NULL,
+        PRIMARY KEY (batch_id, order_id),
+        FOREIGN KEY (batch_id) REFERENCES dispatch_batches(id),
+        FOREIGN KEY (order_id) REFERENCES orders(id)
+      );
+      `
+    );
+
+    console.log("Dispatch batch tables created successfully!");
+  } catch (error) {
+    console.error("Error creating dispatch batch tables:", error);
+  } finally {
+    db.close();
+  }
+};

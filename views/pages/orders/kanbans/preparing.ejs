@@ -4,7 +4,7 @@
   <div class="w-full pb-4 flex items-center justify-between border-b border-gray-200">
     <h5 class="text-2xl font-medium tracking-tight text-gray-900 dark:text-white">
       <span class="inline-block font-bold text-center me-3 w-8 h-8 text-cyan-700 rounded-full bg-gray-200">
-        <%= preparingOrders.length %>
+        <%= typeof preparingOrders !=="undefined" ? preparingOrders.length : 0 %>
       </span>
       Hazırlanıyor
     </h5>
@@ -15,10 +15,15 @@
 
   <!-- BODY -->
   <div class="orders-container">
-    <% preparingOrders.forEach(order=> { %>
+    <% if(typeof(preparingOrders) !=="undefined" ) preparingOrders.forEach(order=> { %>
       <a href="/order/<%= order.id %>"
-        class="order-card w-full block border border-dashed border-gray-300 rounded-lg p-4 mt-4 no-underline text-inherit cursor-pointer"
+        class="order-card relative w-full block border border-dashed border-gray-300 rounded-lg p-4 mt-4 no-underline text-inherit cursor-pointer"
         data-date="<%= order.shelf_start %>">
+        <form method="GET" action="/move-to-shelf/<%= order.id %>">
+          <button class=" add-to-basket cursor-pointer absolute -top-2 -left-5 z-20 bg-cyan-600 text-white text-xs px-3 py-1
+          rounded-full shadow-md hover:bg-cyan-700 transition" data-id="<%= order.id %>">Rafa Çek</button>
+
+        </form>
         <div class="flex justify-between">
           <div><b>
               <%= order.id %>

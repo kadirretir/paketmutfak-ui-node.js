@@ -2,6 +2,7 @@ import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 import handleMainPage from "./routes/main.js";
+import { createDispatchBatchTables } from "./model/helpers/createTable.js";
 
 const app = express();
 const port = 3000;
@@ -23,7 +24,7 @@ app.locals.formatTime = function (iso) {
     minute: "2-digit",
   });
 };
-
+// await createDispatchBatchTables();
 app.locals.startTimerSinceDelivery = function (deliveryTime) {
   if (!deliveryTime) return "--:--";
 

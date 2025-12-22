@@ -1,4 +1,5 @@
-import { fetchAll } from "../helpers/read-data.js";
+import { fetchAll, fetchOne, run } from "../helpers/read-data.js";
+import { execute } from "../helpers/db.js";
 import sqlite3 from "sqlite3";
 
 /**
@@ -304,10 +305,7 @@ export const fetchAvailableCouriers = async () => {
  * @param {number} courierId
  * @returns {Promise<Object>}
  */
-export const assignOrdersToCourier = async (orderIds, courierId) => {
-  if (!Array.isArray(orderIds) || orderIds.length === 0) {
-    throw new Error("orderIds boş olamaz.");
-  }
+export const assignOrdersToCourier = async (courierId) => {
   if (!courierId) {
     throw new Error("courierId gerekli.");
   }
@@ -315,69 +313,92 @@ export const assignOrdersToCourier = async (orderIds, courierId) => {
   const db = new sqlite3.Database("orders.db");
 
   try {
-    // Transaction başlat
     await fetchAll(db, "BEGIN TRANSACTION");
 
-    // 1) Yeni basket oluştur (baskets.on_the_way_start burada tutuluyor)
+    // 1️⃣ Aktif dispatch batch'i bul
+    const batchRows = await fetchAll(
+      db,
+      `SELECT id FROM dispatch_batches LIMIT 1`
+    );
+
+    const batchId = batchRows[0]?.id;
+    if (!batchId) {
+      throw new Error("Aktif dispatch batch bulunamadı.");
+    }
+
+    // 2️⃣ Batch içindeki order'ları al
+    const orderRows = await fetchAll(
+      db,
+      `
+      SELECT order_id
+      FROM dispatch_batch_orders
+      WHERE batch_id = ?
+      `,
+      [batchId]
+    );
+
+    if (orderRows.length === 0) {
+      throw new Error("Sepette hiç sipariş yok.");
+    }
+
+    const orderIds = orderRows.map((r) => r.order_id);
+    const placeholders = orderIds.map(() => "?").join(",");
+
+    // 3️⃣ Basket oluştur
     await fetchAll(
       db,
       `
       INSERT INTO baskets (courier_id, status, on_the_way_start)
       VALUES (?, 'ON_THE_WAY', datetime('now'))
-    `,
+      `,
       [courierId]
     );
 
-    // last inserted basket id
-    const lastRow = await fetchAll(db, "SELECT last_insert_rowid() AS id");
-    const basketId = lastRow[0]?.id;
-    if (!basketId) throw new Error("Basket oluşturulamadı.");
+    const lastRow = await fetchAll(db, `SELECT last_insert_rowid() AS id`);
 
-    // 2) Orders tablosunda sadece status alanını değiştir
-    const placeholders = orderIds.map(() => "?").join(",");
+    const basketId = lastRow[0]?.id;
+    if (!basketId) {
+      throw new Error("Basket oluşturulamadı.");
+    }
+
+    // 4️⃣ Orders status güncelle
     await fetchAll(
       db,
       `
       UPDATE orders
       SET status = 'ON_THE_WAY'
       WHERE id IN (${placeholders})
-    `,
-      orderIds
-    );
-
-    // 3) baskets_orders kayıtlarını ekle
-    const insertBOsql = `
-      INSERT INTO baskets_orders (basket_id, order_id)
-      VALUES (?, ?)
-    `;
-    for (const oid of orderIds) {
-      await fetchAll(db, insertBOsql, [basketId, oid]);
-    }
-
-    // 4) Güncellenen order'ları çek (orders tablosunun gerçek alanları)
-    const updatedOrders = await fetchAll(
-      db,
-      `
-      SELECT id, address, payment, delivery_time, status, brand, shelf_start
-      FROM orders
-      WHERE id IN (${placeholders})
       `,
       orderIds
     );
 
-    await fetchAll(db, "COMMIT");
+    // 5️⃣ baskets_orders ilişkisini kur
+    const insertSql = `
+      INSERT INTO baskets_orders (basket_id, order_id)
+      VALUES (?, ?)
+    `;
 
+    for (const oid of orderIds) {
+      await fetchAll(db, insertSql, [basketId, oid]);
+    }
+
+    // 6️⃣ (Opsiyonel ama önerilir) batch'i temizle
+    await fetchAll(db, `DELETE FROM dispatch_batch_orders WHERE batch_id = ?`, [
+      batchId,
+    ]);
+
+    await fetchAll(db, `DELETE FROM dispatch_batches WHERE id = ?`, [batchId]);
+
+    await fetchAll(db, "COMMIT");
+    // 4️⃣ Batch içeriğini temizle
+    await execute(db, `DELETE FROM dispatch_batch_orders WHERE batch_id = ?`, [
+      batchId,
+    ]);
+    await execute(db, `DELETE FROM dispatch_batches WHERE id = ?`, [batchId]);
     return {
-      basket: {
-        id: basketId,
-        courier_id: courierId,
-        status: "ON_THE_WAY",
-        on_the_way_start: updatedOrders.length
-          ? updatedOrders[0].on_the_way_start || null
-          : null,
-        // note: orders table'da on_the_way_start yok; baskets'te tutuluyor.
-      },
-      orders: updatedOrders,
+      basketId,
+      courierId,
+      orderIds,
     };
   } catch (err) {
     await fetchAll(db, "ROLLBACK").catch(() => {});
@@ -386,3 +407,154 @@ export const assignOrdersToCourier = async (orderIds, courierId) => {
     db.close();
   }
 };
+
+export const moveOrderToShelf = async (orderId) => {
+  const db = new sqlite3.Database("orders.db");
+
+  const sql = `
+    UPDATE orders
+    SET status = ?, shelf_start = datetime('now')
+    WHERE id = ?
+  `;
+
+  try {
+    await fetchAll(db, sql, ["ON_THE_SHELF", orderId]);
+  } finally {
+    db.close();
+  }
+};
+
+export const toggleOrderInDispatchBatch = async (orderId) => {
+  const db = new sqlite3.Database("orders.db");
+
+  try {
+    // 1️⃣ Aktif batch var mı?
+    let rows = await fetchAll(db, `SELECT id FROM dispatch_batches LIMIT 1`);
+
+    let batchId;
+
+    if (rows.length === 0) {
+      await execute(
+        db,
+        `
+        INSERT INTO dispatch_batches (created_at, status)
+        VALUES (datetime('now'), 'DRAFT')
+        `
+      );
+      const last = await fetchAll(db, `SELECT last_insert_rowid() AS id`);
+      batchId = last[0].id;
+    } else {
+      batchId = rows[0].id;
+    }
+
+    // 2️⃣ Order batch’te var mı?
+    const exists = await fetchAll(
+      db,
+      `
+      SELECT 1 FROM dispatch_batch_orders
+      WHERE batch_id = ? AND order_id = ?
+      `,
+      [batchId, orderId]
+    );
+
+    if (exists.length > 0) {
+      // VARSA → ÇIKAR
+      await execute(
+        db,
+        `
+        DELETE FROM dispatch_batch_orders
+        WHERE batch_id = ? AND order_id = ?
+        `,
+        [batchId, orderId]
+      );
+    } else {
+      // YOKSA → EKLE
+      await execute(
+        db,
+        `
+        INSERT INTO dispatch_batch_orders (batch_id, order_id)
+        VALUES (?, ?)
+        `,
+        [batchId, orderId]
+      );
+    }
+
+    // 3️⃣ Batch içindeki order’lar
+    const batchOrders = await fetchAll(
+      db,
+      `
+      SELECT o.id, o.brand
+      FROM dispatch_batch_orders dbo
+      JOIN orders o ON o.id = dbo.order_id
+      WHERE dbo.batch_id = ?
+      `,
+      [batchId]
+    );
+
+    // 4️⃣ Batch boş mu?
+    const hasItems = batchOrders.length > 0;
+
+    return {
+      batchId,
+      batchOrders,
+      hasItems,
+    };
+  } finally {
+    db.close();
+  }
+};
+export async function fetchActiveDispatchBatch() {
+  const db = new sqlite3.Database("orders.db");
+
+  try {
+    const batchRows = await fetchAll(
+      db,
+      `SELECT id FROM dispatch_batches WHERE status = 'DRAFT' LIMIT 1`
+    );
+
+    if (batchRows.length === 0) {
+      return { id: null, orders: [] };
+    }
+
+    const batchId = batchRows[0].id;
+
+    const orders = await fetchAll(
+      db,
+      `
+      SELECT o.id, o.brand, o.address
+      FROM dispatch_batch_orders dbo
+      JOIN orders o ON o.id = dbo.order_id
+      WHERE dbo.batch_id = ?
+      `,
+      [batchId]
+    );
+
+    return { id: batchId, orders };
+  } finally {
+    db.close();
+  }
+}
+
+export async function completeDelivery(orderId) {
+  if (!orderId) {
+    throw new Error("orderId zorunlu");
+  }
+
+  const db = new sqlite3.Database("orders.db");
+
+  try {
+    const result = await execute(
+      db,
+      `
+      UPDATE orders
+      SET status = 'COMPLETED'
+      WHERE id = ?
+      `,
+      [orderId]
+    );
+
+    return result;
+  } finally {
+    db.close();
+  }
+}
